@@ -1,0 +1,26 @@
+name: RDP
+
+on: workflow_dispatch
+
+jobs:
+  rdp:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - name: Enable RDP
+        shell: pwsh
+        run: |
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Set-LocalUser -Name "runneradmin" -Password (ConvertTo-SecureString -AsPlainText "${{ secrets.RDP_PASSWORD }}" -Force)
+
+      - name: Install and start Tailscale
+        shell: pwsh
+        run: |
+          choco install tailscale -y
+          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey=${{ secrets.TS_AUTHKEY }} --hostname=gh-rdp
+          & "C:\Program Files\Tailscale\tailscale.exe" ip -4
+
+      - name: Keep alive
+        shell: pwsh
+        run: Start-Sleep -Seconds 21000
